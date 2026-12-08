@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HD-Detect — Analysis Results</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            margin: 0;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 40px;
+        }
+        h1 {
+            color: #0f172a;
+            font-size: 28px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        h2 {
+            color: #0f172a;
+            font-size: 20px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 8px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+        /* Top Section — Risk Score Card */
+        .risk-header-card {
+            display: flex;
+            align-items: center;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            gap: 30px;
+        }
+        @media(max-width: 600px) {
+            .risk-header-card {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+        /* Gauge Circle styling */
+        .gauge-circle {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #0d9488 0% {{ ((results.fusion_results.final_risk_score or 0.0) * 100) | round(0) }}%,
+                #e2e8f0 {{ ((results.fusion_results.final_risk_score or 0.0) * 100) | round(0) }}% 100%
+            );
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .gauge-inner {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+        }
+        .gauge-score {
+            font-size: 32px;
+            color: #0f172a;
+            line-height: 1;
+        }
+        .gauge-label {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .risk-details {
+            flex-grow: 1;
+        }
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 9999px;
+            margin-bottom: 12px;
+        }
+        .badge-low { background-color: #dcfce7; color: #166534; }
+        .badge-moderate { background-color: #ffedd5; color: #9a3412; }
+        .badge-high { background-color: #fee2e2; color: #991b1b; }
+        .badge-veryhigh { background-color: #fecaca; color: #7f1d1d; }
+        
+        .recommendation {
+            font-size: 15px;
+            line-height: 1.5;
+            color: #475569;
+        }
+
+        /* Grid section for Agents */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media(max-width: 600px) {
+            .agent-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .agent-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #f8fafc;
+        }
+        .agent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        .agent-title {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 16px;
+        }
+        .agent-algorithm {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .conf-badge {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        .conf-high { background-color: #dcfce7; color: #166534; }
+        .conf-medium { background-color: #f1f5f9; color: #475569; }
+        .conf-low { background-color: #fee2e2; color: #991b1b; }
+
+        .progress-bar-container {
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #0d9488;
+            border-radius: 4px;
+        }
+        .agent-finding {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.4;
+        }
+
+        /* Attention Weights Bar Chart */
+        .chart-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .chart-row {
+            display: flex;
+            align-items: center;
+        }
+        .chart-label {
+            width: 180px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+        }
+        .chart-bar-outer {
+            flex-grow: 1;
+            height: 20px;
+            background-color: #f1f5f9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0 15px;
+        }
+        .chart-bar-fill {
+            height: 100%;
+            background-color: #0d9488;
+            border-radius: 4px;
+        }
+        .chart-value {
+            width: 50px;
+            text-align: right;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        /* XAI Box */
+        .xai-box {
+            background-color: #f0fdfa;
+            border-left: 4px solid #0d9488;
+            border-radius: 0 8px 8px 0;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+        .xai-title {
+            font-weight: 600;
+            color: #0f766e;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+        .xai-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #0f172a;
+        }
+        .disclaimer {
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        /* Buttons styling */
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        @media(max-width: 600px) {
+            .button-group {
+                flex-direction: column;
+            }
+        }
+        .btn {
+            display: inline-block;
+            text-align: center;
+            text-decoration: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .btn-primary {
+            background-color: #0d9488;
+            color: #ffffff;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #0f766e;
+        }
+        .btn-secondary {
+            background-color: #ffffff;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+            border-color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Analysis Results</h1>
+
+        <!-- Top Section — Risk Score Card -->
+        <div class="risk-header-card">
+            <div class="gauge-circle" style="{% if results.fusion_results.risk_category == 'Inconclusive' %}background: #cbd5e1;{% endif %}">
+                <div class="gauge-inner">
+                    {% if results.fusion_results.risk_category == 'Inconclusive' %}
+                        <span class="gauge-score">N/A</span>
+                        <span class="gauge-label">Inconclusive</span>
+                    {% else %}
+                        <span class="gauge-score">{{ ((results.fusion_results.final_risk_score or 0.0) * 100) | round(0) }}%</span>
+                        <span class="gauge-label">Risk Probability</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="risk-details">
+                {% if results.fusion_results.risk_category == 'Inconclusive' %}
+                    <span class="badge" style="background-color: #cbd5e1; color: #475569;">Inconclusive</span>
+                    <div class="recommendation" style="margin-top: 8px;">
+                        <strong>Overall Status:</strong> Inconclusive<br>
+                        <strong>Analysis Confidence:</strong> Low ({{ ((results.fusion_results.confidence_score or 0.0) * 100) | round(1) }}%)<br>
+                        <strong>Reason:</strong> {{ results.fusion_results.reason }}<br>
+                        <strong>Recommendation:</strong> {{ results.fusion_results.recommendation }}
+                    </div>
+                {% else %}
+                    {% if "Low" in results.fusion_results.risk_category %}
+                        <span class="badge badge-low">Low Risk</span>
+                    {% elif "Moderate" in results.fusion_results.risk_category %}
+                        <span class="badge badge-moderate">Moderate Risk</span>
+                    {% elif "Very High" in results.fusion_results.risk_category %}
+                        <span class="badge badge-veryhigh">Very High Risk</span>
+                    {% else %}
+                        <span class="badge badge-high">High Risk</span>
+                    {% endif %}
+                    <div class="recommendation">
+                        <strong>Clinical Recommendation:</strong><br>
+                        {{ results.fusion_results.recommendation }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Middle Section — Agent Breakdown Cards -->
+        <h2>Biomarker Modality Agents</h2>
+        <div class="agent-grid">
+            <!-- Facial Agent Card -->
+            <div class="agent-card">
+                <div class="agent-header">
+                    <div>
+                        <div class="agent-title">Facial Micro-expression</div>
+                        <div class="agent-algorithm">{{ results.facial_results.algorithm }}</div>
+                    </div>
+                    {% if results.facial_results.status == 'skipped' %}
+                    <span class="conf-badge" style="background-color: #e2e8f0; color: #475569;">
+                        Skipped
+                    </span>
+                    {% else %}
+                    <span class="conf-badge conf-{{ (results.facial_results.confidence or 'low') | lower }}">
+                        {{ results.facial_results.confidence }} Conf
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width: {{ (results.facial_results.risk_score or 0) * 100 }}%"></div>
+                </div>
+                <div class="agent-finding">
+                    {% if results.facial_results.status == 'skipped' %}
+                        <strong>Status:</strong> Skipped<br>
+                        <strong>Reason:</strong> {{ results.facial_results.reason }}<br>
+                        <strong>Risk:</strong> N/A<br>
+                        <strong>Confidence:</strong> 0%
+                    {% else %}
+                        <strong>Finding:</strong> {{ results.facial_results.finding }} (Score: {{ (results.facial_results.risk_score or 0) | round(2) }})
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Gait Agent Card -->
+            <div class="agent-card">
+                <div class="agent-header">
+                    <div>
+                        <div class="agent-title">Gait Analysis</div>
+                        <div class="agent-algorithm">{{ results.gait_results.algorithm }}</div>
+                    </div>
+                    {% if results.gait_results.status == 'skipped' %}
+                    <span class="conf-badge" style="background-color: #e2e8f0; color: #475569;">
+                        Skipped
+                    </span>
+                    {% else %}
+                    <span class="conf-badge" style="background-color: #dcfce7; color: #166534;">
+                        {{ results.gait_results.confidence }} Confidence
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width: {{ (results.gait_results.risk_score or 0) * 100 }}%"></div>
+                </div>
+                <div class="agent-finding">
+                    {% if results.gait_results.status == 'skipped' %}
+                        <strong>Status:</strong> Skipped<br>
+                        <strong>Reason:</strong> {{ results.gait_results.reason }}<br>
+                        <strong>Risk:</strong> N/A<br>
+                        <strong>Probability:</strong> N/A<br>
+                        <strong>Confidence:</strong> 0%
+                    {% else %}
+                        <strong>Finding:</strong> {{ results.gait_results.finding }}<br>
+                        <strong>Disease Probability:</strong> {{ ((results.gait_results.disease_probability or 0) * 100) | round(1) }}%<br>
+                        <strong>Confidence:</strong> {{ results.gait_results.confidence }}<br>
+                        <strong>Walking Quality:</strong> {{ results.gait_results.walking_quality }}<br>
+                        <strong>Frames Used:</strong> {{ results.gait_results.usable_frames }} / {{ results.gait_results.total_frames }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Speech Agent Card -->
+            <div class="agent-card">
+                <div class="agent-header">
+                    <div>
+                        <div class="agent-title">Speech Biomarkers</div>
+                        <div class="agent-algorithm">{{ results.speech_results.algorithm }}</div>
+                    </div>
+                    {% if results.speech_results.status == 'skipped' %}
+                    <span class="conf-badge" style="background-color: #e2e8f0; color: #475569;">
+                        Skipped
+                    </span>
+                    {% else %}
+                    <span class="conf-badge conf-{{ (results.speech_results.confidence or 'low') | lower }}">
+                        {{ results.speech_results.confidence }} Conf
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width: {{ (results.speech_results.risk_score or 0) * 100 }}%"></div>
+                </div>
+                <div class="agent-finding">
+                    {% if results.speech_results.status == 'skipped' %}
+                        <strong>Status:</strong> Skipped<br>
+                        <strong>Reason:</strong> {{ results.speech_results.reason }}<br>
+                        <strong>Risk:</strong> N/A<br>
+                        <strong>Confidence:</strong> 0%
+                    {% else %}
+                        <strong>Finding:</strong> {{ results.speech_results.finding }} (Score: {{ (results.speech_results.risk_score or 0) | round(2) }})
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Genetic Agent Card -->
+            <div class="agent-card">
+                <div class="agent-header">
+                    <div>
+                        <div class="agent-title">Genetic Risk (CAG)</div>
+                        <div class="agent-algorithm">{{ results.genetic_results.algorithm }}</div>
+                    </div>
+                    {% if results.genetic_results.status == 'skipped' %}
+                    <span class="conf-badge" style="background-color: #e2e8f0; color: #475569;">
+                        Skipped
+                    </span>
+                    {% else %}
+                    <span class="conf-badge conf-{{ (results.genetic_results.confidence or 'low') | lower }}">
+                        {{ results.genetic_results.confidence }} Conf
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width: {{ (results.genetic_results.risk_score or 0) * 100 }}%"></div>
+                </div>
+                <div class="agent-finding">
+                    {% if results.genetic_results.status == 'skipped' %}
+                        <strong>Status:</strong> Skipped<br>
+                        <strong>Reason:</strong> {{ results.genetic_results.reason }}<br>
+                        <strong>Risk:</strong> N/A<br>
+                        <strong>Confidence:</strong> 0%
+                    {% else %}
+                        <strong>Finding:</strong> {{ results.genetic_results.finding }} 
+                        {% if results.genetic_results.cag_length and results.genetic_results.cag_length > 0 %}
+                            (CAG repeats: {{ results.genetic_results.cag_length }}, Score: {{ (results.genetic_results.risk_score or 0) | round(2) }})
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Attention Weights Chart -->
+        <h2>What drove this prediction (Modality Contributions)</h2>
+        <div class="chart-container">
+            <div class="chart-row">
+                <div class="chart-label">Facial Micro-expression</div>
+                <div class="chart-bar-outer">
+                    <div class="chart-bar-fill" style="width: {{ ((results.fusion_results.attention_weights.facial or 0.0) * 100) }}%"></div>
+                </div>
+                <div class="chart-value">{{ ((results.fusion_results.attention_weights.facial or 0.0) * 100) | round(1) }}%</div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-label">Gait Analysis</div>
+                <div class="chart-bar-outer">
+                    <div class="chart-bar-fill" style="width: {{ ((results.fusion_results.attention_weights.gait or 0.0) * 100) }}%"></div>
+                </div>
+                <div class="chart-value">{{ ((results.fusion_results.attention_weights.gait or 0.0) * 100) | round(1) }}%</div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-label">Speech Biomarkers</div>
+                <div class="chart-bar-outer">
+                    <div class="chart-bar-fill" style="width: {{ ((results.fusion_results.attention_weights.speech or 0.0) * 100) }}%"></div>
+                </div>
+                <div class="chart-value">{{ ((results.fusion_results.attention_weights.speech or 0.0) * 100) | round(1) }}%</div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-label">Genetic Risk (CAG)</div>
+                <div class="chart-bar-outer">
+                    <div class="chart-bar-fill" style="width: {{ ((results.fusion_results.attention_weights.genetic or 0.0) * 100) }}%"></div>
+                </div>
+                <div class="chart-value">{{ ((results.fusion_results.attention_weights.genetic or 0.0) * 100) | round(1) }}%</div>
+            </div>
+        </div>
+
+        <!-- XAI Box -->
+        <div class="xai-box">
+            <div class="xai-title">Explainable AI (XAI) Insight</div>
+            <div class="xai-text">
+                {{ results.explanation.explanation }}
+            </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer">
+            Disclaimer: {{ results.explanation.clinical_note }}
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="button-group">
+            <a href="{{ pdf_download_url }}" class="btn btn-primary" download>Download PDF Report</a>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Perform Another Analysis</a>
+        </div>
+    </div>
+</body>
+</html>

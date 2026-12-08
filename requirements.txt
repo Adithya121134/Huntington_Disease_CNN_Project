@@ -1,0 +1,14 @@
+flask
+opencv-python
+mediapipe
+torch
+torchaudio
+transformers
+numpy
+scipy
+reportlab
+matplotlib
+torch-geometric
+scikit-learn
+librosa
+
